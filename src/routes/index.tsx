@@ -1,24 +1,458 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import {
+  BookOpen,
+  BookMarked,
+  CheckCircle2,
+  Search,
+  Plus,
+  Minus,
+  Trash2,
+  Loader2,
+  Library,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Progress } from "@/components/ui/progress";
+import {
+  loadBooks,
+  saveBooks,
+  searchGoogleBooks,
+  type TrackedBook,
+  type BookStatus,
+  type GoogleBook,
+} from "@/lib/books";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "Mis Lecturas — Seguimiento de libros" },
+      {
+        name: "description",
+        content:
+          "Lleva el seguimiento de los libros que estás leyendo, los pendientes y los finalizados, con capítulos leídos.",
+      },
+      { property: "og:title", content: "Mis Lecturas — Seguimiento de libros" },
+      {
+        property: "og:description",
+        content:
+          "Lleva el seguimiento de los libros que estás leyendo, los pendientes y los finalizados.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+const STATUS_LABEL: Record<BookStatus, string> = {
+  reading: "Leyendo",
+  pending: "Pendiente",
+  finished: "Finalizado",
+};
+
 function Index() {
+  const [books, setBooks] = useState<TrackedBook[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+  const [tab, setTab] = useState<BookStatus>("reading");
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    setBooks(loadBooks());
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) saveBooks(books);
+  }, [books, hydrated]);
+
+  const addBook = (g: GoogleBook, status: BookStatus) => {
+    setBooks((prev) => {
+      if (prev.some((b) => b.id === g.id)) return prev;
+      return [
+        {
+          id: g.id,
+          title: g.title,
+          authors: g.authors,
+          thumbnail: g.thumbnail,
+          pageCount: g.pageCount,
+          totalChapters: null,
+          chaptersRead: 0,
+          status,
+          addedAt: Date.now(),
+          finishedAt: status === "finished" ? Date.now() : null,
+        },
+        ...prev,
+      ];
+    });
+  };
+
+  const updateBook = (id: string, patch: Partial<TrackedBook>) =>
+    setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+
+  const removeBook = (id: string) =>
+    setBooks((prev) => prev.filter((b) => b.id !== id));
+
+  const counts = useMemo(
+    () => ({
+      reading: books.filter((b) => b.status === "reading").length,
+      pending: books.filter((b) => b.status === "pending").length,
+      finished: books.filter((b) => b.status === "finished").length,
+    }),
+    [books],
+  );
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
+        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2">
+            <Library className="h-6 w-6 text-primary" />
+            <h1 className="font-serif text-xl font-bold tracking-tight">
+              Mis Lecturas
+            </h1>
+          </div>
+          <Button onClick={() => setSearchOpen(true)} size="sm">
+            <Search className="mr-1 h-4 w-4" /> Añadir libro
+          </Button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-2xl px-4 pb-24 pt-4">
+        <Tabs value={tab} onValueChange={(v) => setTab(v as BookStatus)}>
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="reading">
+              <BookOpen className="mr-1 h-4 w-4" /> Leyendo ({counts.reading})
+            </TabsTrigger>
+            <TabsTrigger value="pending">
+              <BookMarked className="mr-1 h-4 w-4" /> Pendiente ({counts.pending})
+            </TabsTrigger>
+            <TabsTrigger value="finished">
+              <CheckCircle2 className="mr-1 h-4 w-4" /> Finalizado (
+              {counts.finished})
+            </TabsTrigger>
+          </TabsList>
+
+          {(["reading", "pending", "finished"] as BookStatus[]).map((s) => (
+            <TabsContent key={s} value={s} className="mt-4 space-y-3">
+              {books.filter((b) => b.status === s).length === 0 ? (
+                <EmptyState status={s} onAdd={() => setSearchOpen(true)} />
+              ) : (
+                books
+                  .filter((b) => b.status === s)
+                  .map((b) => (
+                    <BookCard
+                      key={b.id}
+                      book={b}
+                      onUpdate={updateBook}
+                      onRemove={removeBook}
+                    />
+                  ))
+              )}
+            </TabsContent>
+          ))}
+        </Tabs>
+      </main>
+
+      <SearchDialog
+        open={searchOpen}
+        onOpenChange={setSearchOpen}
+        existingIds={books.map((b) => b.id)}
+        onAdd={addBook}
       />
     </div>
+  );
+}
+
+function EmptyState({
+  status,
+  onAdd,
+}: {
+  status: BookStatus;
+  onAdd: () => void;
+}) {
+  const text =
+    status === "reading"
+      ? "No estás leyendo nada ahora mismo."
+      : status === "pending"
+        ? "No tienes libros pendientes."
+        : "Aún no has finalizado ningún libro.";
+  return (
+    <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
+      <p className="text-sm text-muted-foreground">{text}</p>
+      <Button variant="outline" size="sm" className="mt-3" onClick={onAdd}>
+        <Plus className="mr-1 h-4 w-4" /> Buscar un libro
+      </Button>
+    </div>
+  );
+}
+
+function BookCard({
+  book,
+  onUpdate,
+  onRemove,
+}: {
+  book: TrackedBook;
+  onUpdate: (id: string, patch: Partial<TrackedBook>) => void;
+  onRemove: (id: string) => void;
+}) {
+  const progress =
+    book.totalChapters && book.totalChapters > 0
+      ? Math.round((book.chaptersRead / book.totalChapters) * 100)
+      : null;
+
+  const setChapters = (n: number) => {
+    const max = book.totalChapters ?? Infinity;
+    const clamped = Math.max(0, Math.min(n, max));
+    onUpdate(book.id, { chaptersRead: clamped });
+  };
+
+  return (
+    <div className="flex gap-3 rounded-xl border border-border bg-card p-3 shadow-sm">
+      {book.thumbnail ? (
+        <img
+          src={book.thumbnail}
+          alt={`Portada de ${book.title}`}
+          loading="lazy"
+          className="h-28 w-20 shrink-0 rounded-md object-cover"
+        />
+      ) : (
+        <div className="flex h-28 w-20 shrink-0 items-center justify-center rounded-md bg-muted">
+          <BookOpen className="h-6 w-6 text-muted-foreground" />
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="truncate font-serif font-semibold leading-tight">
+              {book.title}
+            </h3>
+            <p className="truncate text-xs text-muted-foreground">
+              {book.authors.join(", ") || "Autor desconocido"}
+            </p>
+          </div>
+          <button
+            onClick={() => onRemove(book.id)}
+            aria-label="Eliminar libro"
+            className="text-muted-foreground transition-colors hover:text-destructive"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="mt-auto space-y-2 pt-2">
+          {/* Capítulos */}
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-7 w-7"
+              onClick={() => setChapters(book.chaptersRead - 1)}
+              aria-label="Capítulo menos"
+            >
+              <Minus className="h-3 w-3" />
+            </Button>
+            <span className="text-xs text-muted-foreground">
+              Capítulo <strong className="text-foreground">{book.chaptersRead}</strong>
+              {book.totalChapters ? ` de ${book.totalChapters}` : ""}
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              className="h-7 w-7"
+              onClick={() => setChapters(book.chaptersRead + 1)}
+              aria-label="Capítulo más"
+            >
+              <Plus className="h-3 w-3" />
+            </Button>
+            {!book.totalChapters && (
+              <button
+                className="text-xs text-accent underline underline-offset-2"
+                onClick={() => {
+                  const v = window.prompt(
+                    "¿Cuántos capítulos tiene el libro?",
+                    "20",
+                  );
+                  const n = v ? parseInt(v, 10) : NaN;
+                  if (!isNaN(n) && n > 0)
+                    onUpdate(book.id, { totalChapters: n });
+                }}
+              >
+                Nº de capítulos
+              </button>
+            )}
+          </div>
+
+          {progress !== null && (
+            <div className="flex items-center gap-2">
+              <Progress value={progress} className="h-1.5 flex-1" />
+              <span className="text-xs text-muted-foreground">{progress}%</span>
+            </div>
+          )}
+
+          {/* Estado */}
+          <Select
+            value={book.status}
+            onValueChange={(v) =>
+              onUpdate(book.id, {
+                status: v as BookStatus,
+                finishedAt: v === "finished" ? Date.now() : null,
+              })
+            }
+          >
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(STATUS_LABEL) as BookStatus[]).map((s) => (
+                <SelectItem key={s} value={s}>
+                  {STATUS_LABEL[s]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SearchDialog({
+  open,
+  onOpenChange,
+  existingIds,
+  onAdd,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  existingIds: string[];
+  onAdd: (book: GoogleBook, status: BookStatus) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<GoogleBook[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setQuery("");
+      setResults([]);
+      setError(null);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 3) {
+      setResults([]);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    const t = setTimeout(async () => {
+      try {
+        setResults(await searchGoogleBooks(q));
+      } catch {
+        setError("No se pudo buscar. Revisa tu conexión.");
+      } finally {
+        setLoading(false);
+      }
+    }, 400);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-serif">Buscar un libro</DialogTitle>
+          <DialogDescription>
+            Busca por título o autor y añádelo a tu lista.
+          </DialogDescription>
+        </DialogHeader>
+        <Input
+          autoFocus
+          placeholder="Ej. Cien años de soledad…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {loading && (
+          <div className="flex justify-center py-6">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        )}
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <div className="space-y-2">
+          {results.map((r) => {
+            const added = existingIds.includes(r.id);
+            return (
+              <div
+                key={r.id}
+                className="flex items-center gap-3 rounded-lg border border-border bg-card p-2"
+              >
+                {r.thumbnail ? (
+                  <img
+                    src={r.thumbnail}
+                    alt=""
+                    loading="lazy"
+                    className="h-16 w-11 shrink-0 rounded object-cover"
+                  />
+                ) : (
+                  <div className="flex h-16 w-11 shrink-0 items-center justify-center rounded bg-muted">
+                    <BookOpen className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">{r.title}</p>
+                  <p className="truncate text-xs text-muted-foreground">
+                    {r.authors.join(", ") || "Autor desconocido"}
+                  </p>
+                </div>
+                {added ? (
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    Añadido
+                  </span>
+                ) : (
+                  <div className="flex shrink-0 flex-col gap-1">
+                    <Button
+                      size="sm"
+                      variant="default"
+                      className="h-7 text-xs"
+                      onClick={() => onAdd(r, "reading")}
+                    >
+                      Leyendo
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 text-xs"
+                      onClick={() => onAdd(r, "pending")}
+                    >
+                      Pendiente
+                    </Button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
