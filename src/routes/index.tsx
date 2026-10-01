@@ -127,9 +127,18 @@ function Index() {
               Mis Lecturas
             </h1>
           </div>
-          <Button onClick={() => setSearchOpen(true)} size="sm">
-            <Search className="mr-1 h-4 w-4" /> Añadir libro
-          </Button>
+          <div className="flex items-center gap-1">
+            <Link
+              to="/estadisticas"
+              aria-label="Estadísticas"
+              className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              <BarChart3 className="h-5 w-5" />
+            </Link>
+            <Button onClick={() => setSearchOpen(true)} size="sm">
+              <Search className="mr-1 h-4 w-4" /> Añadir libro
+            </Button>
+          </div>
         </div>
       </header>
 
