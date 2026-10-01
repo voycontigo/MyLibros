@@ -76,7 +76,7 @@ function Estadisticas() {
       const count = finished.filter(
         (b) => b.finishedAt && b.finishedAt >= start && b.finishedAt < end,
       ).length;
-      byMonth.push({ label: MESES[d.getMonth()], count });
+      byMonth.push({ label: MESES[d.getMonth()] ?? "", count });
     }
     const maxMonth = Math.max(1, ...byMonth.map((m) => m.count));
 
