@@ -1,0 +1,229 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  BookCheck,
+  BookOpen,
+  Flame,
+  Library,
+  NotebookPen,
+  TrendingUp,
+} from "lucide-react";
+import { loadBooks, type TrackedBook } from "@/lib/books";
+
+export const Route = createFileRoute("/estadisticas")({
+  head: () => ({
+    meta: [
+      { title: "Estadísticas — Mis Lecturas" },
+      {
+        name: "description",
+        content:
+          "Tus estadísticas de lectura: libros finalizados, páginas leídas y tu ritmo de lectura.",
+      },
+      { property: "og:title", content: "Estadísticas — Mis Lecturas" },
+      {
+        property: "og:description",
+        content: "Tus estadísticas de lectura y tu ritmo de lectura.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: Estadisticas,
+});
+
+const MESES = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+];
+
+function Estadisticas() {
+  const [books, setBooks] = useState<TrackedBook[]>([]);
+
+  useEffect(() => {
+    setBooks(loadBooks());
+  }, []);
+
+  const stats = useMemo(() => {
+    const now = new Date();
+    const yearAgo = now.getTime() - 365 * 24 * 60 * 60 * 1000;
+    const finished = books.filter((b) => b.status === "finished");
+    const finishedYear = finished.filter(
+      (b) => b.finishedAt && b.finishedAt >= yearAgo,
+    );
+    const pagesYear = finishedYear.reduce(
+      (acc, b) => acc + (b.pageCount ?? 0),
+      0,
+    );
+    const chaptersTotal = books.reduce((acc, b) => acc + b.chaptersRead, 0);
+
+    // Libros por mes (últimos 12 meses)
+    const byMonth: { label: string; count: number }[] = [];
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const start = d.getTime();
+      const end = new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime();
+      const count = finished.filter(
+        (b) => b.finishedAt && b.finishedAt >= start && b.finishedAt < end,
+      ).length;
+      byMonth.push({ label: MESES[d.getMonth()] ?? "", count });
+    }
+    const maxMonth = Math.max(1, ...byMonth.map((m) => m.count));
+
+    // Ritmo: libros/mes en el último año
+    const pace = finishedYear.length / 12;
+
+    // Mensaje motivador
+    let message: string;
+    if (finishedYear.length === 0)
+      message =
+        "Aún no has finalizado ningún libro este año. ¡El primero está más cerca de lo que crees!";
+    else if (finishedYear.length < 6)
+      message = `Llevas ${finishedYear.length} ${finishedYear.length === 1 ? "libro" : "libros"} en el último año. ¡Buen comienzo, sigue así!`;
+    else if (finishedYear.length < 12)
+      message = `${finishedYear.length} libros en un año: casi uno al mes. ¡Vas genial!`;
+    else
+      message = `${finishedYear.length} libros en un año. ¡Eres una máquina de leer!`;
+
+    return {
+      finishedTotal: finished.length,
+      finishedYear: finishedYear.length,
+      pagesYear,
+      chaptersTotal,
+      reading: books.filter((b) => b.status === "reading").length,
+      pending: books.filter((b) => b.status === "pending").length,
+      byMonth,
+      maxMonth,
+      pace,
+      message,
+    };
+  }, [books]);
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
+        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
+          <Link
+            to="/"
+            className="text-muted-foreground transition-colors hover:text-foreground"
+            aria-label="Volver"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <h1 className="font-serif text-xl font-bold tracking-tight">
+            Estadísticas
+          </h1>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-2xl space-y-6 px-4 pb-24 pt-6">
+        {/* Mensaje motivador */}
+        <div className="rounded-xl bg-primary p-5 text-primary-foreground shadow-sm">
+          <div className="flex items-start gap-3">
+            <Flame className="mt-0.5 h-6 w-6 shrink-0" />
+            <p className="font-serif text-lg font-semibold leading-snug">
+              {stats.message}
+            </p>
+          </div>
+        </div>
+
+        {/* Tarjetas de números */}
+        <div className="grid grid-cols-2 gap-3">
+          <StatCard
+            icon={<BookCheck className="h-5 w-5 text-primary" />}
+            value={stats.finishedYear}
+            label="Libros finalizados (último año)"
+          />
+          <StatCard
+            icon={<Library className="h-5 w-5 text-primary" />}
+            value={stats.finishedTotal}
+            label="Libros finalizados en total"
+          />
+          <StatCard
+            icon={<NotebookPen className="h-5 w-5 text-primary" />}
+            value={stats.pagesYear.toLocaleString("es")}
+            label="Páginas leídas (último año)"
+          />
+          <StatCard
+            icon={<TrendingUp className="h-5 w-5 text-primary" />}
+            value={stats.pace.toFixed(1)}
+            label="Libros por mes (media anual)"
+          />
+        </div>
+
+        {/* Gráfico por mes */}
+        <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <h2 className="font-serif font-semibold">
+            Libros finalizados por mes
+          </h2>
+          <p className="text-xs text-muted-foreground">Últimos 12 meses</p>
+          <div className="mt-4 flex h-36 items-end gap-1.5">
+            {stats.byMonth.map((m, i) => (
+              <div key={i} className="flex flex-1 flex-col items-center gap-1">
+                <span className="text-[10px] font-semibold text-foreground">
+                  {m.count > 0 ? m.count : ""}
+                </span>
+                <div
+                  className="w-full rounded-t bg-primary/80"
+                  style={{
+                    height: `${Math.max(2, (m.count / stats.maxMonth) * 100)}%`,
+                  }}
+                />
+                <span className="text-[10px] text-muted-foreground">
+                  {m.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* En curso */}
+        <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
+          <h2 className="font-serif font-semibold">Ahora mismo</h2>
+          <div className="mt-3 flex items-center gap-6 text-sm">
+            <span className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4 text-accent" />
+              <strong>{stats.reading}</strong> en lectura
+            </span>
+            <span className="flex items-center gap-2">
+              <Library className="h-4 w-4 text-accent" />
+              <strong>{stats.pending}</strong> pendientes
+            </span>
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Has leído {stats.chaptersTotal} capítulos en total entre todos tus
+            libros.
+          </p>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function StatCard({
+  icon,
+  value,
+  label,
+}: {
+  icon: React.ReactNode;
+  value: string | number;
+  label: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+      {icon}
+      <p className="mt-2 font-serif text-3xl font-bold">{value}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{label}</p>
+    </div>
+  );
+}
