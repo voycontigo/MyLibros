@@ -1,11 +1,11 @@
 {
-  "name": "Mis Lecturas",
-  "short_name": "Mis Lecturas",
+  "name": "MyLibros",
+  "short_name": "MyLibros",
   "description": "Seguimiento de los libros que estás leyendo, pendientes y finalizados.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#141416",
-  "theme_color": "#141416",
+  "background_color": "#000000",
+  "theme_color": "#000000",
   "lang": "es",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

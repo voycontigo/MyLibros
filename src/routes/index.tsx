@@ -42,13 +42,13 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Mis Lecturas — Seguimiento de libros" },
+      { title: "MyLibros — Seguimiento de libros" },
       {
         name: "description",
         content:
           "Lleva el seguimiento de los libros que estás leyendo, los pendientes y los finalizados, con capítulos leídos.",
       },
-      { property: "og:title", content: "Mis Lecturas — Seguimiento de libros" },
+      { property: "og:title", content: "MyLibros — Seguimiento de libros" },
       {
         property: "og:description",
         content:
@@ -125,7 +125,7 @@ function Index() {
           <div className="flex items-center gap-2">
             <Library className="h-6 w-6 text-primary" />
             <h1 className="font-serif text-xl font-bold tracking-tight">
-              Mis Lecturas
+              MyLibros
             </h1>
           </div>
           <div className="flex items-center gap-1">
