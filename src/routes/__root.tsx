@@ -77,13 +77,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Mis Lecturas" },
+      { title: "MyLibros" },
       {
         name: "description",
         content: "Seguimiento de los libros que lees, pendientes y finalizados.",
       },
       { name: "theme-color", content: "#faf6ef" },
-      { property: "og:title", content: "Mis Lecturas" },
+      { property: "og:title", content: "MyLibros" },
       {
         property: "og:description",
         content: "Seguimiento de los libros que lees, pendientes y finalizados.",

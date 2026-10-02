@@ -14,13 +14,13 @@ import { loadBooks, type TrackedBook } from "@/lib/books";
 export const Route = createFileRoute("/estadisticas")({
   head: () => ({
     meta: [
-      { title: "Estadísticas — Mis Lecturas" },
+      { title: "Estadísticas — MyLibros" },
       {
         name: "description",
         content:
           "Tus estadísticas de lectura: libros finalizados, páginas leídas y tu ritmo de lectura.",
       },
-      { property: "og:title", content: "Estadísticas — Mis Lecturas" },
+      { property: "og:title", content: "Estadísticas — MyLibros" },
       {
         property: "og:description",
         content: "Tus estadísticas de lectura y tu ritmo de lectura.",
