@@ -391,7 +391,55 @@ function BookActionsDialog({
   onUpdate: (id: string, patch: Partial<TrackedBook>) => void;
   onRemove: (id: string) => void;
 }) {
-  const isPending = book?.status === "pending";
+  const status = book?.status;
+  const chaptersRead = book?.chaptersRead ?? 0;
+  const totalChapters = book?.totalChapters ?? null;
+  const progress =
+    totalChapters && totalChapters > 0
+      ? Math.round((chaptersRead / totalChapters) * 100)
+      : null;
+
+  const setChapters = (n: number) => {
+    if (!book) return;
+    const max = totalChapters ?? Infinity;
+    onUpdate(book.id, { chaptersRead: Math.max(0, Math.min(n, max)) });
+  };
+
+  const moveTo = (to: BookStatus) => {
+    if (!book) return;
+    onUpdate(book.id, {
+      status: to,
+      finishedAt: to === "finished" ? Date.now() : null,
+    });
+    onOpenChange(false);
+  };
+
+  const askTotalChapters = () => {
+    if (!book) return;
+    const v = window.prompt("¿Cuántos capítulos tiene el libro?", "20");
+    const n = v ? parseInt(v, 10) : NaN;
+    if (!isNaN(n) && n > 0) onUpdate(book.id, { totalChapters: n });
+  };
+
+  const actions: {
+    to: BookStatus;
+    label: string;
+    Icon: typeof BookOpen;
+  }[] =
+    status === "reading"
+      ? [
+          { to: "finished", label: "Marcar como finalizado", Icon: CheckCircle2 },
+          { to: "pending", label: "Pasar a Pendiente", Icon: BookMarked },
+        ]
+      : status === "pending"
+        ? [
+            { to: "reading", label: "Empezar a leer", Icon: BookOpen },
+            { to: "finished", label: "Marcar como finalizado", Icon: CheckCircle2 },
+          ]
+        : [
+            { to: "reading", label: "Volver a Leyendo", Icon: BookOpen },
+            { to: "pending", label: "Pasar a Pendiente", Icon: BookMarked },
+          ];
 
   return (
     <Dialog open={!!book} onOpenChange={onOpenChange}>
@@ -401,63 +449,71 @@ function BookActionsDialog({
             {book?.title}
           </DialogTitle>
           <DialogDescription>
-            {isPending
-              ? "¿Qué quieres hacer con este pendiente?"
-              : "¿Qué quieres hacer con este libro?"}
+            {status === "reading"
+              ? "Marca por dónde vas y decide qué hacer."
+              : status === "pending"
+                ? "¿Qué quieres hacer con este pendiente?"
+                : "¿Qué quieres hacer con este libro?"}
           </DialogDescription>
         </DialogHeader>
+
+        {status === "reading" && (
+          <div className="space-y-2 rounded-lg border border-border bg-secondary/40 p-3">
+            <div className="flex items-center justify-center gap-3">
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => setChapters(chaptersRead - 1)}
+                aria-label="Capítulo menos"
+              >
+                <Minus className="h-3 w-3" />
+              </Button>
+              <span className="text-xs text-muted-foreground">
+                Capítulo{" "}
+                <strong className="text-foreground">{chaptersRead}</strong>
+                {totalChapters ? ` de ${totalChapters}` : ""}
+              </span>
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-7 w-7"
+                onClick={() => setChapters(chaptersRead + 1)}
+                aria-label="Capítulo más"
+              >
+                <Plus className="h-3 w-3" />
+              </Button>
+            </div>
+            {progress !== null && (
+              <div className="flex items-center gap-2">
+                <Progress value={progress} className="h-1.5 flex-1" />
+                <span className="text-xs text-muted-foreground">
+                  {progress}%
+                </span>
+              </div>
+            )}
+            {!totalChapters && (
+              <button
+                className="w-full text-center text-xs text-accent underline underline-offset-2"
+                onClick={askTotalChapters}
+              >
+                Indicar nº de capítulos
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="space-y-2">
-          {isPending ? (
-            <>
-              <Button
-                variant="outline"
-                className="w-full justify-start text-xs"
-                onClick={() => {
-                  if (book) onUpdate(book.id, { status: "reading" });
-                  onOpenChange(false);
-                }}
-              >
-                <BookOpen className="mr-1 h-3.5 w-3.5" /> Empezar a leer
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full justify-start text-xs"
-                onClick={() => {
-                  if (book)
-                    onUpdate(book.id, {
-                      status: "finished",
-                      finishedAt: Date.now(),
-                    });
-                  onOpenChange(false);
-                }}
-              >
-                <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Marcar como finalizado
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="outline"
-                className="w-full justify-start text-xs"
-                onClick={() => {
-                  if (book) onUpdate(book.id, { status: "reading" });
-                  onOpenChange(false);
-                }}
-              >
-                <BookOpen className="mr-1 h-3.5 w-3.5" /> Volver a Leyendo
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full justify-start text-xs"
-                onClick={() => {
-                  if (book) onUpdate(book.id, { status: "pending" });
-                  onOpenChange(false);
-                }}
-              >
-                <BookMarked className="mr-1 h-3.5 w-3.5" /> Pasar a Pendiente
-              </Button>
-            </>
-          )}
+          {actions.map(({ to, label, Icon }) => (
+            <Button
+              key={to}
+              variant="outline"
+              className="w-full justify-start text-xs"
+              onClick={() => moveTo(to)}
+            >
+              <Icon className="mr-1 h-3.5 w-3.5" /> {label}
+            </Button>
+          ))}
           <Button
             variant="ghost"
             className="w-full justify-start text-xs text-destructive"
