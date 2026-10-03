@@ -72,7 +72,11 @@ function Index() {
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<BookStatus>("reading");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [selectedBook, setSelectedBook] = useState<TrackedBook | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selectedBook = useMemo(
+    () => books.find((b) => b.id === selectedId) ?? null,
+    [books, selectedId],
+  );
 
   useEffect(() => {
     setBooks(loadBooks());
@@ -163,22 +167,11 @@ function Index() {
             <TabsContent key={s} value={s} className="mt-4 space-y-3">
               {books.filter((b) => b.status === s).length === 0 ? (
                 <EmptyState status={s} onAdd={() => setSearchOpen(true)} />
-              ) : s === "finished" || s === "pending" ? (
+              ) : (
                 <CoverGrid
                   books={books.filter((b) => b.status === s)}
-                  onSelect={(b) => setSelectedBook(b)}
+                  onSelect={(b) => setSelectedId(b.id)}
                 />
-              ) : (
-                books
-                  .filter((b) => b.status === s)
-                  .map((b) => (
-                    <BookCard
-                      key={b.id}
-                      book={b}
-                      onUpdate={updateBook}
-                      onRemove={removeBook}
-                    />
-                  ))
               )}
             </TabsContent>
           ))}
@@ -194,7 +187,7 @@ function Index() {
       <BookActionsDialog
         book={selectedBook}
         onOpenChange={(v) => {
-          if (!v) setSelectedBook(null);
+          if (!v) setSelectedId(null);
         }}
         onUpdate={updateBook}
         onRemove={removeBook}
@@ -222,137 +215,6 @@ function EmptyState({
       <Button variant="outline" size="sm" className="mt-3" onClick={onAdd}>
         <Plus className="mr-1 h-4 w-4" /> Buscar un libro
       </Button>
-    </div>
-  );
-}
-
-function BookCard({
-  book,
-  onUpdate,
-  onRemove,
-}: {
-  book: TrackedBook;
-  onUpdate: (id: string, patch: Partial<TrackedBook>) => void;
-  onRemove: (id: string) => void;
-}) {
-  const progress =
-    book.totalChapters && book.totalChapters > 0
-      ? Math.round((book.chaptersRead / book.totalChapters) * 100)
-      : null;
-
-  const setChapters = (n: number) => {
-    const max = book.totalChapters ?? Infinity;
-    const clamped = Math.max(0, Math.min(n, max));
-    onUpdate(book.id, { chaptersRead: clamped });
-  };
-
-  return (
-    <div className="flex gap-3 rounded-xl border border-border bg-card p-3 shadow-sm">
-      {book.thumbnail ? (
-        <img
-          src={book.thumbnail}
-          alt={`Portada de ${book.title}`}
-          loading="lazy"
-          className="h-28 w-20 shrink-0 rounded-md object-cover"
-        />
-      ) : (
-        <div className="flex h-28 w-20 shrink-0 items-center justify-center rounded-md bg-muted">
-          <BookOpen className="h-6 w-6 text-muted-foreground" />
-        </div>
-      )}
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3 className="truncate font-serif font-semibold leading-tight">
-              {book.title}
-            </h3>
-            <p className="truncate text-xs text-muted-foreground">
-              {book.authors.join(", ") || "Autor desconocido"}
-            </p>
-          </div>
-          <button
-            onClick={() => onRemove(book.id)}
-            aria-label="Eliminar libro"
-            className="text-muted-foreground transition-colors hover:text-destructive"
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="mt-auto space-y-2 pt-2">
-          {/* Capítulos */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-7 w-7"
-              onClick={() => setChapters(book.chaptersRead - 1)}
-              aria-label="Capítulo menos"
-            >
-              <Minus className="h-3 w-3" />
-            </Button>
-            <span className="text-xs text-muted-foreground">
-              Capítulo <strong className="text-foreground">{book.chaptersRead}</strong>
-              {book.totalChapters ? ` de ${book.totalChapters}` : ""}
-            </span>
-            <Button
-              variant="outline"
-              size="icon"
-              className="h-7 w-7"
-              onClick={() => setChapters(book.chaptersRead + 1)}
-              aria-label="Capítulo más"
-            >
-              <Plus className="h-3 w-3" />
-            </Button>
-            {!book.totalChapters && (
-              <button
-                className="text-xs text-accent underline underline-offset-2"
-                onClick={() => {
-                  const v = window.prompt(
-                    "¿Cuántos capítulos tiene el libro?",
-                    "20",
-                  );
-                  const n = v ? parseInt(v, 10) : NaN;
-                  if (!isNaN(n) && n > 0)
-                    onUpdate(book.id, { totalChapters: n });
-                }}
-              >
-                Nº de capítulos
-              </button>
-            )}
-          </div>
-
-          {progress !== null && (
-            <div className="flex items-center gap-2">
-              <Progress value={progress} className="h-1.5 flex-1" />
-              <span className="text-xs text-muted-foreground">{progress}%</span>
-            </div>
-          )}
-
-          {/* Estado */}
-          <Select
-            value={book.status}
-            onValueChange={(v) =>
-              onUpdate(book.id, {
-                status: v as BookStatus,
-                finishedAt: v === "finished" ? Date.now() : null,
-              })
-            }
-          >
-            <SelectTrigger className="h-8 w-full text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(Object.keys(STATUS_LABEL) as BookStatus[]).map((s) => (
-                <SelectItem key={s} value={s}>
-                  {STATUS_LABEL[s]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
     </div>
   );
 }
