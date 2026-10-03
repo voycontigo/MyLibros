@@ -39,7 +39,7 @@ export interface GoogleBook {
 }
 
 async function searchGoogle(query: string): Promise<GoogleBook[]> {
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20`;
+  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&langRestrict=es`;
   const res = await fetch(url);
   if (!res.ok) throw new Error("google");
   const data = await res.json();
@@ -58,17 +58,25 @@ async function searchGoogle(query: string): Promise<GoogleBook[]> {
 }
 
 async function searchOpenLibrary(query: string): Promise<GoogleBook[]> {
-  const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=20&fields=key,title,author_name,cover_i,number_of_pages_median`;
+  const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=20&fields=key,title,author_name,cover_i,number_of_pages_median,language`;
   const res = await fetch(url);
   if (!res.ok) throw new Error("openlibrary");
   const data = await res.json();
-  return (data.docs ?? []).map((d: any) => ({
-    id: `ol:${d.key}`,
-    title: d.title ?? "Sin título",
-    authors: d.author_name ?? [],
-    thumbnail: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null,
-    pageCount: d.number_of_pages_median ?? null,
-  }));
+  const docs = data.docs ?? [];
+  // Priorizamos las ediciones en español para que el título salga en español.
+  const isSpanish = (d: any) =>
+    Array.isArray(d.language)
+      ? d.language.includes("spa")
+      : d.language === "spa";
+  return [...docs]
+    .sort((a: any, b: any) => Number(isSpanish(b)) - Number(isSpanish(a)))
+    .map((d: any) => ({
+      id: `ol:${d.key}`,
+      title: d.title ?? "Sin título",
+      authors: d.author_name ?? [],
+      thumbnail: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null,
+      pageCount: d.number_of_pages_median ?? null,
+    }));
 }
 
 export async function searchGoogleBooks(query: string): Promise<GoogleBook[]> {

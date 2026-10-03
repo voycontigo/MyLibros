@@ -5,3 +5,4 @@
 - [x] Rediseño oscuro, moderno y minimalista
 - [x] Nombre de app "MyLibros" e icono con la imagen subida
 - [x] Botón "Resetear estadísticas" en /estadisticas (pone contadores a cero, con confirmación)
+- [x] Pestaña Finalizado: solo portada + título (cuadrícula), opciones en un diálogo al pulsar
