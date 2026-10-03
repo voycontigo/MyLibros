@@ -7,9 +7,10 @@ import {
   Flame,
   Library,
   NotebookPen,
+  RotateCcw,
   TrendingUp,
 } from "lucide-react";
-import { loadBooks, type TrackedBook } from "@/lib/books";
+import { loadBooks, saveBooks, type TrackedBook } from "@/lib/books";
 
 export const Route = createFileRoute("/estadisticas")({
   head: () => ({
@@ -49,10 +50,20 @@ const MESES = [
 
 function Estadisticas() {
   const [books, setBooks] = useState<TrackedBook[]>([]);
+  const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     setBooks(loadBooks());
   }, []);
+
+  function resetStats() {
+    const updated = books.map((b) =>
+      b.finishedAt ? { ...b, finishedAt: null } : b,
+    );
+    setBooks(updated);
+    saveBooks(updated);
+    setConfirmReset(false);
+  }
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -204,6 +215,39 @@ function Estadisticas() {
             Has leído {stats.chaptersTotal} capítulos en total entre todos tus
             libros.
           </p>
+        </section>
+
+        {/* Resetear estadísticas */}
+        <section className="pt-2 text-center">
+          {confirmReset ? (
+            <div className="inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-1 rounded-lg border border-border bg-card px-4 py-2.5 text-sm">
+              <span className="text-muted-foreground">
+                ¿Poner los contadores a cero? Tus libros no se borran.
+              </span>
+              <span className="flex items-center gap-3">
+                <button
+                  onClick={resetStats}
+                  className="font-semibold text-destructive transition-colors hover:text-destructive/80"
+                >
+                  Sí, resetear
+                </button>
+                <button
+                  onClick={() => setConfirmReset(false)}
+                  className="text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  Cancelar
+                </button>
+              </span>
+            </div>
+          ) : (
+            <button
+              onClick={() => setConfirmReset(true)}
+              className="mx-auto flex items-center gap-1.5 text-xs text-muted-foreground/70 transition-colors hover:text-foreground"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Resetear estadísticas
+            </button>
+          )}
         </section>
       </main>
     </div>
