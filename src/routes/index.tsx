@@ -61,12 +61,6 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const STATUS_LABEL: Record<BookStatus, string> = {
-  reading: "Leyendo",
-  pending: "Pendiente",
-  finished: "Finalizado",
-};
-
 function Index() {
   const [books, setBooks] = useState<TrackedBook[]>([]);
   const [hydrated, setHydrated] = useState(false);
