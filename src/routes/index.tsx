@@ -72,7 +72,7 @@ function Index() {
   const [hydrated, setHydrated] = useState(false);
   const [tab, setTab] = useState<BookStatus>("reading");
   const [searchOpen, setSearchOpen] = useState(false);
-  const [finishedBook, setFinishedBook] = useState<TrackedBook | null>(null);
+  const [selectedBook, setSelectedBook] = useState<TrackedBook | null>(null);
 
   useEffect(() => {
     setBooks(loadBooks());
@@ -163,10 +163,10 @@ function Index() {
             <TabsContent key={s} value={s} className="mt-4 space-y-3">
               {books.filter((b) => b.status === s).length === 0 ? (
                 <EmptyState status={s} onAdd={() => setSearchOpen(true)} />
-              ) : s === "finished" ? (
-                <FinishedGrid
+              ) : s === "finished" || s === "pending" ? (
+                <CoverGrid
                   books={books.filter((b) => b.status === s)}
-                  onSelect={(b) => setFinishedBook(b)}
+                  onSelect={(b) => setSelectedBook(b)}
                 />
               ) : (
                 books
@@ -191,10 +191,10 @@ function Index() {
         existingIds={books.map((b) => b.id)}
         onAdd={addBook}
       />
-      <FinishedDialog
-        book={finishedBook}
+      <BookActionsDialog
+        book={selectedBook}
         onOpenChange={(v) => {
-          if (!v) setFinishedBook(null);
+          if (!v) setSelectedBook(null);
         }}
         onUpdate={updateBook}
         onRemove={removeBook}
