@@ -481,7 +481,7 @@ function SearchDialog({
   );
 }
 
-function FinishedGrid({
+function CoverGrid({
   books,
   onSelect,
 }: {
@@ -518,7 +518,7 @@ function FinishedGrid({
   );
 }
 
-function FinishedDialog({
+function BookActionsDialog({
   book,
   onOpenChange,
   onUpdate,
@@ -529,6 +529,8 @@ function FinishedDialog({
   onUpdate: (id: string, patch: Partial<TrackedBook>) => void;
   onRemove: (id: string) => void;
 }) {
+  const isPending = book?.status === "pending";
+
   return (
     <Dialog open={!!book} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xs">
@@ -536,29 +538,64 @@ function FinishedDialog({
           <DialogTitle className="font-serif text-base leading-snug">
             {book?.title}
           </DialogTitle>
-          <DialogDescription>¿Qué quieres hacer con este libro?</DialogDescription>
+          <DialogDescription>
+            {isPending
+              ? "¿Qué quieres hacer con este pendiente?"
+              : "¿Qué quieres hacer con este libro?"}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Button
-            variant="outline"
-            className="w-full justify-start text-xs"
-            onClick={() => {
-              if (book) onUpdate(book.id, { status: "reading" });
-              onOpenChange(false);
-            }}
-          >
-            <BookOpen className="mr-1 h-3.5 w-3.5" /> Volver a Leyendo
-          </Button>
-          <Button
-            variant="outline"
-            className="w-full justify-start text-xs"
-            onClick={() => {
-              if (book) onUpdate(book.id, { status: "pending" });
-              onOpenChange(false);
-            }}
-          >
-            <BookMarked className="mr-1 h-3.5 w-3.5" /> Pasar a Pendiente
-          </Button>
+          {isPending ? (
+            <>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-xs"
+                onClick={() => {
+                  if (book) onUpdate(book.id, { status: "reading" });
+                  onOpenChange(false);
+                }}
+              >
+                <BookOpen className="mr-1 h-3.5 w-3.5" /> Empezar a leer
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-xs"
+                onClick={() => {
+                  if (book)
+                    onUpdate(book.id, {
+                      status: "finished",
+                      finishedAt: Date.now(),
+                    });
+                  onOpenChange(false);
+                }}
+              >
+                <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Marcar como finalizado
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-xs"
+                onClick={() => {
+                  if (book) onUpdate(book.id, { status: "reading" });
+                  onOpenChange(false);
+                }}
+              >
+                <BookOpen className="mr-1 h-3.5 w-3.5" /> Volver a Leyendo
+              </Button>
+              <Button
+                variant="outline"
+                className="w-full justify-start text-xs"
+                onClick={() => {
+                  if (book) onUpdate(book.id, { status: "pending" });
+                  onOpenChange(false);
+                }}
+              >
+                <BookMarked className="mr-1 h-3.5 w-3.5" /> Pasar a Pendiente
+              </Button>
+            </>
+          )}
           <Button
             variant="ghost"
             className="w-full justify-start text-xs text-destructive"
