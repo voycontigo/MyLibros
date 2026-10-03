@@ -39,7 +39,7 @@ export interface GoogleBook {
 }
 
 async function searchGoogle(query: string): Promise<GoogleBook[]> {
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20`;
+  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&langRestrict=es`;
   const res = await fetch(url);
   if (!res.ok) throw new Error("google");
   const data = await res.json();

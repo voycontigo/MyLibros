@@ -480,3 +480,97 @@ function SearchDialog({
     </Dialog>
   );
 }
+
+function FinishedGrid({
+  books,
+  onSelect,
+}: {
+  books: TrackedBook[];
+  onSelect: (book: TrackedBook) => void;
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4">
+      {books.map((b) => (
+        <button
+          key={b.id}
+          type="button"
+          onClick={() => onSelect(b)}
+          className="group text-left"
+        >
+          {b.thumbnail ? (
+            <img
+              src={b.thumbnail}
+              alt={`Portada de ${b.title}`}
+              loading="lazy"
+              className="aspect-[2/3] w-full rounded-lg object-cover shadow-md transition-transform duration-200 group-hover:-translate-y-0.5"
+            />
+          ) : (
+            <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg bg-muted">
+              <BookOpen className="h-6 w-6 text-muted-foreground" />
+            </div>
+          )}
+          <p className="mt-2 line-clamp-2 text-xs leading-snug text-muted-foreground transition-colors group-hover:text-foreground">
+            {b.title}
+          </p>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function FinishedDialog({
+  book,
+  onOpenChange,
+  onUpdate,
+  onRemove,
+}: {
+  book: TrackedBook | null;
+  onOpenChange: (open: boolean) => void;
+  onUpdate: (id: string, patch: Partial<TrackedBook>) => void;
+  onRemove: (id: string) => void;
+}) {
+  return (
+    <Dialog open={!!book} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-xs">
+        <DialogHeader>
+          <DialogTitle className="font-serif text-base leading-snug">
+            {book?.title}
+          </DialogTitle>
+          <DialogDescription>¿Qué quieres hacer con este libro?</DialogDescription>
+        </DialogHeader>
+        <div className="space-y-2">
+          <Button
+            variant="outline"
+            className="w-full justify-start text-xs"
+            onClick={() => {
+              if (book) onUpdate(book.id, { status: "reading" });
+              onOpenChange(false);
+            }}
+          >
+            <BookOpen className="mr-1 h-3.5 w-3.5" /> Volver a Leyendo
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full justify-start text-xs"
+            onClick={() => {
+              if (book) onUpdate(book.id, { status: "pending" });
+              onOpenChange(false);
+            }}
+          >
+            <BookMarked className="mr-1 h-3.5 w-3.5" /> Pasar a Pendiente
+          </Button>
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-xs text-destructive"
+            onClick={() => {
+              if (book) onRemove(book.id);
+              onOpenChange(false);
+            }}
+          >
+            <Trash2 className="mr-1 h-3.5 w-3.5" /> Quitar de mi lista
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
