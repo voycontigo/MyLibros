@@ -4,3 +4,4 @@
 - [x] Página de estadísticas de lectura
 - [x] Rediseño oscuro, moderno y minimalista
 - [x] Nombre de app "MyLibros" e icono con la imagen subida
+- [x] Botón "Resetear estadísticas" en /estadisticas (pone contadores a cero, con confirmación)
