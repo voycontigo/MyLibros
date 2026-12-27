@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BarChart3,
   BookOpen,
@@ -11,6 +12,7 @@ import {
   Trash2,
   Loader2,
   Library,
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,24 +24,25 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import {
-  loadBooks,
-  saveBooks,
   searchGoogleBooks,
   type TrackedBook,
   type BookStatus,
   type GoogleBook,
 } from "@/lib/books";
+import {
+  addBook as addBookFn,
+  fetchBooks,
+  logoutUser,
+  removeBook as removeBookFn,
+  updateBook as updateBookFn,
+} from "@/lib/api";
 
 export const Route = createFileRoute("/")({
+  beforeLoad: ({ context }) => {
+    if (!context.user) throw redirect({ to: "/login" });
+  },
   head: () => ({
     meta: [
       { title: "MyLibros — Seguimiento de libros" },
@@ -62,51 +65,73 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const [books, setBooks] = useState<TrackedBook[]>([]);
-  const [hydrated, setHydrated] = useState(false);
+  const router = useRouter();
+  const qc = useQueryClient();
   const [tab, setTab] = useState<BookStatus>("reading");
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const booksQuery = useQuery({
+    queryKey: ["books"],
+    queryFn: () => fetchBooks(),
+  });
+  const books = useMemo(() => booksQuery.data ?? [], [booksQuery.data]);
+
   const selectedBook = useMemo(
     () => books.find((b) => b.id === selectedId) ?? null,
     [books, selectedId],
   );
 
-  useEffect(() => {
-    setBooks(loadBooks());
-    setHydrated(true);
-  }, []);
+  const setBooks = (list: TrackedBook[]) => qc.setQueryData(["books"], list);
 
-  useEffect(() => {
-    if (hydrated) saveBooks(books);
-  }, [books, hydrated]);
-
-  const addBook = (g: GoogleBook, status: BookStatus) => {
-    setBooks((prev) => {
-      if (prev.some((b) => b.id === g.id)) return prev;
-      return [
-        {
-          id: g.id,
-          title: g.title,
-          authors: g.authors,
-          thumbnail: g.thumbnail,
-          pageCount: g.pageCount,
-          totalChapters: null,
-          chaptersRead: 0,
-          status,
-          addedAt: Date.now(),
-          finishedAt: status === "finished" ? Date.now() : null,
+  const addMutation = useMutation({
+    mutationFn: (v: { g: GoogleBook; status: BookStatus }) =>
+      addBookFn({
+        data: {
+          id: v.g.id,
+          title: v.g.title,
+          authors: v.g.authors,
+          thumbnail: v.g.thumbnail,
+          pageCount: v.g.pageCount,
+          status: v.status,
         },
-        ...prev,
-      ];
-    });
-  };
+      }),
+    onSuccess: setBooks,
+  });
 
+  const updateMutation = useMutation({
+    mutationFn: (v: { id: string; patch: Partial<TrackedBook> }) => {
+      const patch: {
+        status?: BookStatus;
+        chaptersRead?: number;
+        totalChapters?: number | null;
+        finishedAt?: number | null;
+      } = {};
+      if (v.patch.status !== undefined) patch.status = v.patch.status;
+      if (v.patch.chaptersRead !== undefined) patch.chaptersRead = v.patch.chaptersRead;
+      if (v.patch.totalChapters !== undefined) patch.totalChapters = v.patch.totalChapters;
+      if (v.patch.finishedAt !== undefined) patch.finishedAt = v.patch.finishedAt;
+      return updateBookFn({ data: { id: v.id, patch } });
+    },
+    onSuccess: setBooks,
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: (id: string) => removeBookFn({ data: { id } }),
+    onSuccess: setBooks,
+  });
+
+  const addBook = (g: GoogleBook, status: BookStatus) =>
+    addMutation.mutate({ g, status });
   const updateBook = (id: string, patch: Partial<TrackedBook>) =>
-    setBooks((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+    updateMutation.mutate({ id, patch });
+  const removeBook = (id: string) => removeMutation.mutate(id);
 
-  const removeBook = (id: string) =>
-    setBooks((prev) => prev.filter((b) => b.id !== id));
+  async function logout() {
+    await logoutUser();
+    await router.invalidate();
+    await router.navigate({ to: "/login" });
+  }
 
   const counts = useMemo(
     () => ({
@@ -135,6 +160,14 @@ function Index() {
             >
               <BarChart3 className="h-5 w-5" />
             </Link>
+            <button
+              type="button"
+              onClick={logout}
+              aria-label="Cerrar sesión"
+              className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
             <Button onClick={() => setSearchOpen(true)} size="sm">
               <Search className="mr-1 h-4 w-4" /> Añadir libro
             </Button>

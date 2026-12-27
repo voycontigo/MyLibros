@@ -13,23 +13,6 @@ export interface TrackedBook {
   finishedAt: number | null;
 }
 
-const KEY = "lectura-tracker-books-v1";
-
-export function loadBooks(): TrackedBook[] {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveBooks(books: TrackedBook[]) {
-  localStorage.setItem(KEY, JSON.stringify(books));
-}
-
 export interface GoogleBook {
   id: string;
   title: string;

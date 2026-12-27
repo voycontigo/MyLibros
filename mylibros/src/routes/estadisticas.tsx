@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   BookCheck,
@@ -10,9 +11,13 @@ import {
   RotateCcw,
   TrendingUp,
 } from "lucide-react";
-import { loadBooks, saveBooks, type TrackedBook } from "@/lib/books";
+import type { TrackedBook } from "@/lib/books";
+import { fetchBooks, resetStats } from "@/lib/api";
 
 export const Route = createFileRoute("/estadisticas")({
+  beforeLoad: ({ context }) => {
+    if (!context.user) throw redirect({ to: "/login" });
+  },
   head: () => ({
     meta: [
       { title: "Estadísticas — MyLibros" },
@@ -49,21 +54,22 @@ const MESES = [
 ];
 
 function Estadisticas() {
-  const [books, setBooks] = useState<TrackedBook[]>([]);
+  const qc = useQueryClient();
   const [confirmReset, setConfirmReset] = useState(false);
 
-  useEffect(() => {
-    setBooks(loadBooks());
-  }, []);
+  const booksQuery = useQuery({
+    queryKey: ["books"],
+    queryFn: () => fetchBooks(),
+  });
+  const books = useMemo<TrackedBook[]>(() => booksQuery.data ?? [], [booksQuery.data]);
 
-  function resetStats() {
-    const updated = books.map((b) =>
-      b.finishedAt ? { ...b, finishedAt: null } : b,
-    );
-    setBooks(updated);
-    saveBooks(updated);
-    setConfirmReset(false);
-  }
+  const resetMutation = useMutation({
+    mutationFn: () => resetStats(),
+    onSuccess: (list) => {
+      qc.setQueryData(["books"], list);
+      setConfirmReset(false);
+    },
+  });
 
   const stats = useMemo(() => {
     const now = new Date();
@@ -226,8 +232,9 @@ function Estadisticas() {
               </span>
               <span className="flex items-center gap-3">
                 <button
-                  onClick={resetStats}
-                  className="font-semibold text-destructive transition-colors hover:text-destructive/80"
+                  onClick={() => resetMutation.mutate()}
+                  disabled={resetMutation.isPending}
+                  className="font-semibold text-destructive transition-colors hover:text-destructive/80 disabled:opacity-50"
                 >
                   Sí, resetear
                 </button>

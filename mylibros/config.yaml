@@ -1,0 +1,32 @@
+# Home Assistant add-on manifest for MyLibros.
+# Installed via the add-on repository: Settings > Add-ons > Store >
+# ⋮ > Repositories > https://github.com/voycontigo/MyLibros
+name: MyLibros
+version: "1.0.0"
+slug: mylibros
+description: Seguimiento de lectura autoalojado (leyendo / pendientes / finalizados)
+url: https://github.com/voycontigo/MyLibros/tree/main/mylibros
+arch:
+  - amd64
+  - aarch64
+init: false
+startup: application
+boot: auto
+ports:
+  3000/tcp: 8099
+ports_description:
+  3000/tcp: Interfaz web de MyLibros
+options:
+  db_host: ""
+  db_port: 5432
+  db_user: mylibros
+  db_password: ""
+  db_name: mylibros
+  session_secret: ""
+schema:
+  db_host: str
+  db_port: port
+  db_user: str
+  db_password: password
+  db_name: str
+  session_secret: password
