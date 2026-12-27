@@ -75,18 +75,15 @@ export const registerUser = createServerFn({ method: "POST" })
     const { hashPassword, getAppSession } = await import("./auth");
     const username = data.username.trim();
 
-    const exists = await query("SELECT 1 FROM users WHERE lower(username) = lower($1)", [
-      username,
-    ]);
-    if (exists.rows.length > 0) {
-      throw new Error("Ese usuario ya existe. Inicia sesión.");
-    }
-
+    // Single-user app: only the very first account can be created.
     const res = await query<{ id: number; username: string }>(
-      "INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id, username",
+      `INSERT INTO users (username, password_hash)
+       SELECT $1, $2 WHERE NOT EXISTS (SELECT 1 FROM users)
+       RETURNING id, username`,
       [username, hashPassword(data.password)],
     );
-    const user = res.rows[0]!;
+    const user = res.rows[0];
+    if (!user) throw new Error("El registro está cerrado. Inicia sesión.");
     const session = await getAppSession();
     await session.update({ userId: Number(user.id) });
     return { id: Number(user.id), username: user.username };

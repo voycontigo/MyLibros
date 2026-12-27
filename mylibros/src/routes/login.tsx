@@ -96,18 +96,6 @@ function Login() {
             {mode === "register" ? "Crear cuenta" : "Entrar"}
           </Button>
 
-          <button
-            type="button"
-            className="w-full text-center text-xs text-muted-foreground transition-colors hover:text-foreground"
-            onClick={() => {
-              setError(null);
-              setMode((m) => (m === "login" ? "register" : "login"));
-            }}
-          >
-            {mode === "login"
-              ? "¿No tienes cuenta? Crear una"
-              : "¿Ya tienes cuenta? Entrar"}
-          </button>
         </form>
       </div>
     </div>
