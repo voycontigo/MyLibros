@@ -1,6 +1,6 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Library, Loader2 } from "lucide-react";
+import { BookOpen, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,7 +11,7 @@ export const Route = createFileRoute("/login")({
     if (context.user) throw redirect({ to: "/" });
   },
   head: () => ({
-    meta: [{ title: "Entrar — MyLibros" }],
+    meta: [{ title: "Entrar — My Libros" }],
   }),
   component: Login,
 });
@@ -50,21 +50,21 @@ function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main className="app-glow flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
-          <Library className="h-9 w-9 text-primary" />
-          <h1 className="font-serif text-2xl font-bold tracking-tight">MyLibros</h1>
+          <BookOpen className="h-9 w-9 text-primary" />
+          <h1 className="text-2xl font-semibold">My Libros</h1>
           <p className="text-sm text-muted-foreground">
             {mode === "register"
-              ? "Crea tu cuenta para empezar a registrar tus lecturas."
-              : "Entra para ver tus libros desde cualquier dispositivo."}
+              ? "Crea tu cuenta. Será la única de esta app."
+              : "Entra para ver tus libros."}
           </p>
         </div>
 
         <form
           onSubmit={submit}
-          className="space-y-4 rounded-xl border border-border bg-card p-6 shadow-sm"
+          className="space-y-4 rounded-2xl border border-border bg-card p-6"
         >
           <div className="space-y-1.5">
             <Label htmlFor="username">Usuario</Label>
@@ -89,15 +89,15 @@ function Login() {
             />
           </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full rounded-full" disabled={loading}>
             {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             {mode === "register" ? "Crear cuenta" : "Entrar"}
           </Button>
 
         </form>
       </div>
-    </div>
+    </main>
   );
 }

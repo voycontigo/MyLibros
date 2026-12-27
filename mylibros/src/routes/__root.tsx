@@ -83,13 +83,13 @@ export const Route = createRootRouteWithContext<RouterContext>()({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "MyLibros" },
+      { title: "My Libros" },
       {
         name: "description",
         content: "Seguimiento de los libros que lees, pendientes y finalizados.",
       },
-      { name: "theme-color", content: "#faf6ef" },
-      { property: "og:title", content: "MyLibros" },
+      { name: "theme-color", content: "#0e0f13" },
+      { property: "og:title", content: "My Libros" },
       {
         property: "og:description",
         content: "Seguimiento de los libros que lees, pendientes y finalizados.",
@@ -116,7 +116,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap",
       },
     ],
   }),
@@ -128,11 +128,11 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" className="dark">
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body className="min-h-screen bg-background text-foreground antialiased">
         {children}
         <Scripts />
       </body>

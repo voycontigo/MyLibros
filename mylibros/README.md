@@ -1,4 +1,4 @@
-# MyLibros
+# My Libros
 
 App de seguimiento de lectura: libros **leyendo**, **pendientes** y **finalizados**,
 con capítulos leídos, búsqueda de portadas (Google Books / Open Library) y estadísticas.
@@ -59,7 +59,7 @@ La app crea sus tablas sola al arrancar; no hay que hacer nada más.
 
 - Ajustes → Complementos → Tienda de complementos → ⋮ → **Repositorios**.
 - Añade `https://github.com/voycontigo/MyLibros`.
-- Aparecerá **MyLibros** en la tienda. Ábrelo e **Instala** (la primera vez tarda unos
+- Aparecerá **My Libros** en la tienda. Ábrelo e **Instala** (la primera vez tarda unos
   minutos, porque construye la app en el mini PC).
 
 ### 3. Configurar (pestaña *Configuración* del add-on)
@@ -86,7 +86,7 @@ Pulsa **Iniciar**. La app queda en el puerto **8099** del mini PC:
 
 ## Acceso desde fuera de casa (DuckDNS)
 
-Ya accedes a Home Assistant desde fuera con DuckDNS + redirección de puertos. Para MyLibros:
+Ya accedes a Home Assistant desde fuera con DuckDNS + redirección de puertos. Para My Libros:
 
 - **Opción simple**: redirige en tu router un puerto externo al `IP-DEL-MINIPC:8099`.
 - **Recomendado (HTTPS)**: ponlo detrás del add-on *NGINX Home Assistant SSL proxy*, que ya

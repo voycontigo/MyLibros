@@ -20,13 +20,13 @@ export const Route = createFileRoute("/estadisticas")({
   },
   head: () => ({
     meta: [
-      { title: "Estadísticas — MyLibros" },
+      { title: "Estadísticas — My Libros" },
       {
         name: "description",
         content:
           "Tus estadísticas de lectura: libros finalizados, páginas leídas y tu ritmo de lectura.",
       },
-      { property: "og:title", content: "Estadísticas — MyLibros" },
+      { property: "og:title", content: "Estadísticas — My Libros" },
       {
         property: "og:description",
         content: "Tus estadísticas de lectura y tu ritmo de lectura.",
@@ -127,28 +127,28 @@ function Estadisticas() {
   }, [books]);
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3">
+    <div className="app-glow min-h-screen">
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/85 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3">
           <Link
             to="/"
-            className="text-muted-foreground transition-colors hover:text-foreground"
+            className="rounded-full p-1.5 hover:bg-secondary"
             aria-label="Volver"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
-          <h1 className="font-serif text-xl font-bold tracking-tight">
+          <h1 className="text-lg font-semibold">
             Estadísticas
           </h1>
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-6 px-4 pb-24 pt-6">
+      <main className="mx-auto max-w-3xl space-y-6 px-4 pb-24 pt-6">
         {/* Mensaje motivador */}
-        <div className="rounded-xl bg-primary p-5 text-primary-foreground shadow-sm">
+        <div className="rounded-2xl bg-primary p-5 text-primary-foreground shadow-sm">
           <div className="flex items-start gap-3">
             <Flame className="mt-0.5 h-6 w-6 shrink-0" />
-            <p className="font-serif text-lg font-semibold leading-snug">
+            <p className="font-display text-lg font-semibold leading-snug">
               {stats.message}
             </p>
           </div>
@@ -179,23 +179,25 @@ function Estadisticas() {
         </div>
 
         {/* Gráfico por mes */}
-        <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
-          <h2 className="font-serif font-semibold">
+        <section className="rounded-2xl border border-border bg-card p-4">
+          <h2 className="font-semibold">
             Libros finalizados por mes
           </h2>
           <p className="text-xs text-muted-foreground">Últimos 12 meses</p>
           <div className="mt-4 flex h-36 items-end gap-1.5">
             {stats.byMonth.map((m, i) => (
-              <div key={i} className="flex flex-1 flex-col items-center gap-1">
+              <div key={i} className="flex h-full flex-1 flex-col items-center gap-1">
                 <span className="text-[10px] font-semibold text-foreground">
                   {m.count > 0 ? m.count : ""}
                 </span>
-                <div
-                  className="w-full rounded-t bg-primary/80"
-                  style={{
-                    height: `${Math.max(2, (m.count / stats.maxMonth) * 100)}%`,
-                  }}
-                />
+                <div className="flex w-full flex-1 items-end">
+                  <div
+                    className="w-full rounded-t bg-primary"
+                    style={{
+                      height: `${Math.max(2, (m.count / stats.maxMonth) * 100)}%`,
+                    }}
+                  />
+                </div>
                 <span className="text-[10px] text-muted-foreground">
                   {m.label}
                 </span>
@@ -205,15 +207,15 @@ function Estadisticas() {
         </section>
 
         {/* En curso */}
-        <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
-          <h2 className="font-serif font-semibold">Ahora mismo</h2>
+        <section className="rounded-2xl border border-border bg-card p-4">
+          <h2 className="font-semibold">Ahora mismo</h2>
           <div className="mt-3 flex items-center gap-6 text-sm">
             <span className="flex items-center gap-2">
-              <BookOpen className="h-4 w-4 text-accent" />
+              <BookOpen className="h-4 w-4 text-primary" />
               <strong>{stats.reading}</strong> en lectura
             </span>
             <span className="flex items-center gap-2">
-              <Library className="h-4 w-4 text-accent" />
+              <Library className="h-4 w-4 text-primary" />
               <strong>{stats.pending}</strong> pendientes
             </span>
           </div>
@@ -271,9 +273,9 @@ function StatCard({
   label: string;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
+    <div className="rounded-2xl border border-border bg-card p-4">
       {icon}
-      <p className="mt-2 font-serif text-3xl font-bold">{value}</p>
+      <p className="mt-2 font-display text-3xl font-bold">{value}</p>
       <p className="mt-1 text-xs text-muted-foreground">{label}</p>
     </div>
   );

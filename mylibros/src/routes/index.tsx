@@ -6,12 +6,10 @@ import {
   BookOpen,
   BookMarked,
   CheckCircle2,
-  Search,
   Plus,
   Minus,
   Trash2,
   Loader2,
-  Library,
   LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,13 +43,13 @@ export const Route = createFileRoute("/")({
   },
   head: () => ({
     meta: [
-      { title: "MyLibros — Seguimiento de libros" },
+      { title: "My Libros — Seguimiento de libros" },
       {
         name: "description",
         content:
           "Lleva el seguimiento de los libros que estás leyendo, los pendientes y los finalizados, con capítulos leídos.",
       },
-      { property: "og:title", content: "MyLibros — Seguimiento de libros" },
+      { property: "og:title", content: "My Libros — Seguimiento de libros" },
       {
         property: "og:description",
         content:
@@ -63,6 +61,12 @@ export const Route = createFileRoute("/")({
   }),
   component: Index,
 });
+
+const STATUS_LABEL: Record<BookStatus, string> = {
+  reading: "Leyendo",
+  pending: "Pendiente",
+  finished: "Finalizado",
+};
 
 function Index() {
   const router = useRouter();
@@ -143,51 +147,45 @@ function Index() {
   );
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
+    <div className="app-glow min-h-screen">
+      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/85 backdrop-blur">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2">
-            <Library className="h-6 w-6 text-primary" />
-            <h1 className="font-serif text-xl font-bold tracking-tight">
-              MyLibros
-            </h1>
+            <BookOpen className="h-5 w-5 text-primary" />
+            <h1 className="text-lg font-semibold">My Libros</h1>
           </div>
-          <div className="flex items-center gap-1">
-            <Link
-              to="/estadisticas"
-              aria-label="Estadísticas"
-              className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            >
-              <BarChart3 className="h-5 w-5" />
-            </Link>
-            <button
-              type="button"
+          <div className="flex items-center gap-3">
+            <Button asChild size="icon" variant="ghost" className="h-8 w-8 rounded-full">
+              <Link to="/estadisticas" aria-label="Estadísticas" title="Estadísticas">
+                <BarChart3 className="h-4 w-4" />
+              </Link>
+            </Button>
+            <Button onClick={() => setSearchOpen(true)} size="sm" className="rounded-full">
+              <Plus className="h-4 w-4" /> Añadir
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="h-8 w-8 rounded-full"
               onClick={logout}
               aria-label="Cerrar sesión"
-              className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              title="Cerrar sesión"
             >
-              <LogOut className="h-5 w-5" />
-            </button>
-            <Button onClick={() => setSearchOpen(true)} size="sm">
-              <Search className="mr-1 h-4 w-4" /> Añadir libro
+              <LogOut className="h-4 w-4" />
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 pb-24 pt-4">
+      <main className="mx-auto max-w-3xl px-4 pb-24 pt-4">
         <Tabs value={tab} onValueChange={(v) => setTab(v as BookStatus)}>
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="reading">
-              <BookOpen className="mr-1 h-4 w-4" /> Leyendo ({counts.reading})
-            </TabsTrigger>
-            <TabsTrigger value="pending">
-              <BookMarked className="mr-1 h-4 w-4" /> Pendiente ({counts.pending})
-            </TabsTrigger>
-            <TabsTrigger value="finished">
-              <CheckCircle2 className="mr-1 h-4 w-4" /> Finalizado (
-              {counts.finished})
-            </TabsTrigger>
+          <TabsList className="grid w-full grid-cols-3 bg-secondary">
+            {(["reading", "pending", "finished"] as BookStatus[]).map((s) => (
+              <TabsTrigger key={s} value={s} className="text-xs sm:text-sm">
+                {STATUS_LABEL[s]}
+                <span className="ml-1 opacity-70">{counts[s]}</span>
+              </TabsTrigger>
+            ))}
           </TabsList>
 
           {(["reading", "pending", "finished"] as BookStatus[]).map((s) => (
@@ -237,10 +235,10 @@ function EmptyState({
         ? "No tienes libros pendientes."
         : "Aún no has finalizado ningún libro.";
   return (
-    <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
-      <p className="text-sm text-muted-foreground">{text}</p>
-      <Button variant="outline" size="sm" className="mt-3" onClick={onAdd}>
-        <Plus className="mr-1 h-4 w-4" /> Buscar un libro
+    <div className="rounded-2xl border border-dashed border-border bg-card/60 px-4 py-12 text-center">
+      <p className="mb-4 text-sm text-muted-foreground">{text}</p>
+      <Button size="sm" className="rounded-full" onClick={onAdd}>
+        <Plus className="h-4 w-4" /> Añadir
       </Button>
     </div>
   );
@@ -294,7 +292,7 @@ function SearchDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-serif">Buscar un libro</DialogTitle>
+          <DialogTitle>Buscar libro</DialogTitle>
           <DialogDescription>
             Busca por título o autor y añádelo a tu lista.
           </DialogDescription>
@@ -307,27 +305,27 @@ function SearchDialog({
         />
         {loading && (
           <div className="flex justify-center py-6">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
           </div>
         )}
         {error && <p className="text-sm text-destructive">{error}</p>}
-        <div className="space-y-2">
+        <div className="space-y-3">
           {results.map((r) => {
             const added = existingIds.includes(r.id);
             return (
               <div
                 key={r.id}
-                className="flex items-center gap-3 rounded-lg border border-border bg-card p-2"
+                className="flex gap-3 rounded-xl border border-border p-2"
               >
                 {r.thumbnail ? (
                   <img
                     src={r.thumbnail}
                     alt=""
                     loading="lazy"
-                    className="h-16 w-11 shrink-0 rounded object-cover"
+                    className="h-24 w-16 shrink-0 rounded-lg object-cover"
                   />
                 ) : (
-                  <div className="flex h-16 w-11 shrink-0 items-center justify-center rounded bg-muted">
+                  <div className="flex h-24 w-16 shrink-0 items-center justify-center rounded-lg bg-muted">
                     <BookOpen className="h-4 w-4 text-muted-foreground" />
                   </div>
                 )}
@@ -336,31 +334,24 @@ function SearchDialog({
                   <p className="truncate text-xs text-muted-foreground">
                     {r.authors.join(", ") || "Autor desconocido"}
                   </p>
+                  {added ? (
+                    <p className="mt-2 text-xs text-primary">Añadido</p>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {(["reading", "pending"] as BookStatus[]).map((s) => (
+                        <Button
+                          key={s}
+                          size="sm"
+                          variant="secondary"
+                          className="h-7 rounded-full px-3 text-xs"
+                          onClick={() => onAdd(r, s)}
+                        >
+                          {STATUS_LABEL[s]}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                {added ? (
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    Añadido
-                  </span>
-                ) : (
-                  <div className="flex shrink-0 flex-col gap-1">
-                    <Button
-                      size="sm"
-                      variant="default"
-                      className="h-7 text-xs"
-                      onClick={() => onAdd(r, "reading")}
-                    >
-                      Leyendo
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 text-xs"
-                      onClick={() => onAdd(r, "pending")}
-                    >
-                      Pendiente
-                    </Button>
-                  </div>
-                )}
               </div>
             );
           })}
@@ -368,6 +359,18 @@ function SearchDialog({
       </DialogContent>
     </Dialog>
   );
+}
+
+function bookPct(b: TrackedBook): number {
+  if (b.status === "finished") return 100;
+  if (!b.totalChapters) return 0;
+  return Math.min(100, Math.round((b.chaptersRead / b.totalChapters) * 100));
+}
+
+function bookProgress(b: TrackedBook): string {
+  if (b.status === "finished") return "Leído";
+  if (b.totalChapters) return `${b.chaptersRead}/${b.totalChapters} caps`;
+  return b.chaptersRead > 0 ? `Capítulo ${b.chaptersRead}` : "Sin capítulos";
 }
 
 function CoverGrid({
@@ -378,29 +381,38 @@ function CoverGrid({
   onSelect: (book: TrackedBook) => void;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4">
+    <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
       {books.map((b) => (
         <button
           key={b.id}
           type="button"
           onClick={() => onSelect(b)}
-          className="group text-left"
+          className="group flex flex-col justify-start text-left transition-transform active:scale-[0.98]"
         >
-          {b.thumbnail ? (
-            <img
-              src={b.thumbnail}
-              alt={`Portada de ${b.title}`}
-              loading="lazy"
-              className="aspect-[2/3] w-full rounded-lg object-cover shadow-md transition-transform duration-200 group-hover:-translate-y-0.5"
-            />
-          ) : (
-            <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg bg-muted">
-              <BookOpen className="h-6 w-6 text-muted-foreground" />
+          <div className="poster-shadow relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-muted">
+            {b.thumbnail ? (
+              <img
+                src={b.thumbnail}
+                alt={`Portada de ${b.title}`}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center p-3 text-center text-xs text-muted-foreground">
+                {b.title}
+              </div>
+            )}
+            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-2 pt-8">
+              <div className="h-1 w-full overflow-hidden rounded-full bg-white/20">
+                <div className="h-full rounded-full bg-primary" style={{ width: `${bookPct(b)}%` }} />
+              </div>
+              <p className="mt-1 text-[10px] text-white/80">{bookProgress(b)}</p>
             </div>
+          </div>
+          <p className="mt-2 line-clamp-2 text-sm font-medium leading-tight">{b.title}</p>
+          {b.authors[0] && (
+            <p className="w-full truncate text-xs text-muted-foreground">{b.authors[0]}</p>
           )}
-          <p className="mt-2 line-clamp-2 text-xs leading-snug text-muted-foreground transition-colors group-hover:text-foreground">
-            {b.title}
-          </p>
         </button>
       ))}
     </div>
@@ -472,7 +484,7 @@ function BookActionsDialog({
     <Dialog open={!!book} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xs">
         <DialogHeader>
-          <DialogTitle className="font-serif text-base leading-snug">
+          <DialogTitle className="text-base leading-snug">
             {book?.title}
           </DialogTitle>
           <DialogDescription>
@@ -485,12 +497,12 @@ function BookActionsDialog({
         </DialogHeader>
 
         {status === "reading" && (
-          <div className="space-y-2 rounded-lg border border-border bg-secondary/40 p-3">
+          <div className="space-y-2 rounded-xl border border-border bg-secondary/40 p-3">
             <div className="flex items-center justify-center gap-3">
               <Button
                 variant="outline"
                 size="icon"
-                className="h-7 w-7"
+                className="h-7 w-7 rounded-full"
                 onClick={() => setChapters(chaptersRead - 1)}
                 aria-label="Capítulo menos"
               >
@@ -504,7 +516,7 @@ function BookActionsDialog({
               <Button
                 variant="outline"
                 size="icon"
-                className="h-7 w-7"
+                className="h-7 w-7 rounded-full"
                 onClick={() => setChapters(chaptersRead + 1)}
                 aria-label="Capítulo más"
               >
@@ -521,7 +533,7 @@ function BookActionsDialog({
             )}
             {!totalChapters && (
               <button
-                className="w-full text-center text-xs text-accent underline underline-offset-2"
+                className="w-full text-center text-xs text-primary underline underline-offset-2"
                 onClick={askTotalChapters}
               >
                 Indicar nº de capítulos
@@ -534,8 +546,8 @@ function BookActionsDialog({
           {actions.map(({ to, label, Icon }) => (
             <Button
               key={to}
-              variant="outline"
-              className="w-full justify-start text-xs"
+              variant="secondary"
+              className="w-full justify-start rounded-full text-xs"
               onClick={() => moveTo(to)}
             >
               <Icon className="mr-1 h-3.5 w-3.5" /> {label}
@@ -543,7 +555,7 @@ function BookActionsDialog({
           ))}
           <Button
             variant="ghost"
-            className="w-full justify-start text-xs text-destructive"
+            className="w-full justify-start rounded-full text-xs text-destructive"
             onClick={() => {
               if (book) onRemove(book.id);
               onOpenChange(false);
