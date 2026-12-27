@@ -1,7 +1,7 @@
 // Server-only: PostgreSQL access + schema bootstrap.
 // Reads connection details from env vars, or from the Home Assistant add-on
 // options file (/data/options.json) when running as an HA add-on.
-import { Pool, type QueryResult, type QueryResultRow } from "pg";
+import { Client, Pool, type QueryResult, type QueryResultRow } from "pg";
 import { existsSync, readFileSync } from "node:fs";
 
 type AddonOptions = {
@@ -56,6 +56,42 @@ export function getPool(): Pool {
   return pool;
 }
 
+/**
+ * Ensures the target database exists. Connects to the "postgres" maintenance
+ * database with the same credentials and creates it if missing, so the add-on
+ * is self-contained and needs no manual DB creation. No-op if the connecting
+ * role cannot create databases but the target already exists.
+ */
+async function ensureDatabase(): Promise<void> {
+  const cfg = dbConfig();
+  const name = cfg.database;
+  // Only auto-create when the name is a safe identifier; CREATE DATABASE
+  // cannot be parameterized, so we validate strictly before interpolating.
+  if (!/^[A-Za-z0-9_]+$/.test(name) || name === "postgres") return;
+
+  const admin = new Client({
+    host: cfg.host,
+    port: cfg.port,
+    user: cfg.user,
+    password: cfg.password,
+    database: "postgres",
+  });
+  try {
+    await admin.connect();
+    const existing = await admin.query("SELECT 1 FROM pg_database WHERE datname = $1", [name]);
+    if (existing.rowCount === 0) {
+      try {
+        await admin.query(`CREATE DATABASE "${name}"`);
+      } catch (err: unknown) {
+        // 42P04 = duplicate_database (race with another instance): fine.
+        if ((err as { code?: string }).code !== "42P04") throw err;
+      }
+    }
+  } finally {
+    await admin.end().catch(() => {});
+  }
+}
+
 let schemaReady: Promise<void> | undefined;
 
 async function bootstrapSchema(): Promise<void> {
@@ -89,10 +125,12 @@ async function bootstrapSchema(): Promise<void> {
 /** Ensures tables exist exactly once per process (retries if it fails). */
 export async function ensureSchema(): Promise<void> {
   if (!schemaReady) {
-    schemaReady = bootstrapSchema().catch((err) => {
-      schemaReady = undefined;
-      throw err;
-    });
+    schemaReady = ensureDatabase()
+      .then(() => bootstrapSchema())
+      .catch((err) => {
+        schemaReady = undefined;
+        throw err;
+      });
   }
   return schemaReady;
 }
