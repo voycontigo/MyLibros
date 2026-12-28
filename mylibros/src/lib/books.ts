@@ -1,7 +1,7 @@
 export type BookStatus = "reading" | "pending" | "finished";
 
 export interface TrackedBook {
-  id: string; // google volume id
+  id: string; // "ol:/works/…" (Open Library)
   title: string;
   authors: string[];
   thumbnail: string | null;
@@ -13,7 +13,7 @@ export interface TrackedBook {
   finishedAt: number | null;
 }
 
-export interface GoogleBook {
+export interface BookResult {
   id: string;
   title: string;
   authors: string[];
@@ -21,53 +21,89 @@ export interface GoogleBook {
   pageCount: number | null;
 }
 
-async function searchGoogle(query: string): Promise<GoogleBook[]> {
-  const url = `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=20&langRestrict=es`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("google");
-  const data = await res.json();
-  const items = data.items ?? [];
-  return items.map((item: any) => {
-    const v = item.volumeInfo ?? {};
-    const img = v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail ?? null;
-    return {
-      id: item.id as string,
-      title: v.title ?? "Sin título",
-      authors: v.authors ?? [],
-      thumbnail: img ? img.replace("http://", "https://") : null,
-      pageCount: v.pageCount ?? null,
-    };
-  });
+const OPEN_LIBRARY_FIELDS = [
+  "key",
+  "title",
+  "author_name",
+  "cover_i",
+  "number_of_pages_median",
+  "editions",
+  "editions.key",
+  "editions.title",
+  "editions.language",
+  "editions.cover_i",
+].join(",");
+
+interface OpenLibraryWork {
+  key: string;
+  title?: string;
+  author_name?: string[];
+  cover_i?: number;
+  number_of_pages_median?: number;
+  editions?: { docs?: { title?: string; language?: string[]; cover_i?: number }[] };
 }
 
-async function searchOpenLibrary(query: string): Promise<GoogleBook[]> {
-  const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=20&fields=key,title,author_name,cover_i,number_of_pages_median,language`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("openlibrary");
-  const data = await res.json();
-  const docs = data.docs ?? [];
-  // Priorizamos las ediciones en español para que el título salga en español.
-  const isSpanish = (d: any) =>
-    Array.isArray(d.language)
-      ? d.language.includes("spa")
-      : d.language === "spa";
-  return [...docs]
-    .sort((a: any, b: any) => Number(isSpanish(b)) - Number(isSpanish(a)))
-    .map((d: any) => ({
-      id: `ol:${d.key}`,
-      title: d.title ?? "Sin título",
-      authors: d.author_name ?? [],
-      thumbnail: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null,
-      pageCount: d.number_of_pages_median ?? null,
-    }));
-}
+const normalize = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 
-export async function searchGoogleBooks(query: string): Promise<GoogleBook[]> {
-  try {
-    const r = await searchGoogle(query);
-    if (r.length > 0) return r;
-  } catch {
-    // Google suele limitar peticiones anónimas; usamos Open Library
+/** "El mesías de Dune / Dune Messiah" → "El mesías de Dune" */
+function stripOriginalTitle(title: string, original: string): string {
+  const slash = title.lastIndexOf("/");
+  if (slash > 0 && normalize(title.slice(slash + 1)) === normalize(original)) {
+    return title.slice(0, slash).trim();
   }
-  return searchOpenLibrary(query);
+  return title.trim();
+}
+
+function toBookResult(work: OpenLibraryWork): BookResult {
+  // `title` es el título original de la obra; la edición española trae el suyo.
+  const edition = work.editions?.docs?.[0];
+  const spanish = edition?.language?.includes("spa") ? edition : undefined;
+  const original = work.title ?? "Sin título";
+  const cover = spanish?.cover_i ?? work.cover_i;
+  return {
+    id: `ol:${work.key}`,
+    title: spanish?.title ? stripOriginalTitle(spanish.title, original) : original,
+    authors: work.author_name ?? [],
+    thumbnail: cover ? `https://covers.openlibrary.org/b/id/${cover}-M.jpg` : null,
+    pageCount: work.number_of_pages_median ?? null,
+  };
+}
+
+async function searchOpenLibrary(query: string, limit: number): Promise<BookResult[]> {
+  // `lang=es` hace que Open Library elija la edición en español de cada obra.
+  const params = new URLSearchParams({
+    q: query,
+    lang: "es",
+    limit: String(limit),
+    fields: OPEN_LIBRARY_FIELDS,
+  });
+  const res = await fetch(`https://openlibrary.org/search.json?${params}`);
+  if (!res.ok) throw new Error("openlibrary");
+  const data = (await res.json()) as { docs?: OpenLibraryWork[] };
+  return (data.docs ?? []).map(toBookResult);
+}
+
+/** Primero los libros con edición en español; después, el resto. */
+export async function searchBooks(query: string): Promise<BookResult[]> {
+  const [spanish, all] = await Promise.allSettled([
+    searchOpenLibrary(`${query} language:spa`, 20),
+    searchOpenLibrary(query, 20),
+  ]);
+  if (spanish.status === "rejected" && all.status === "rejected") throw spanish.reason;
+
+  const seen = new Set<string>();
+  return [spanish, all]
+    .flatMap((r) => (r.status === "fulfilled" ? r.value : []))
+    .filter((book) => {
+      const sameBook = `${normalize(book.title)}|${normalize(book.authors[0] ?? "")}`;
+      if (seen.has(book.id) || seen.has(sameBook)) return false;
+      seen.add(book.id).add(sameBook);
+      return true;
+    });
 }

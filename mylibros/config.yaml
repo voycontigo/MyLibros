@@ -2,7 +2,7 @@
 # Installed via the add-on repository: Settings > Add-ons > Store >
 # ⋮ > Repositories > https://github.com/voycontigo/MyLibros
 name: My Libros
-version: "1.1.0"
+version: "1.1.1"
 slug: mylibros
 description: Seguimiento de lectura autoalojado (leyendo / pendientes / finalizados)
 url: https://github.com/voycontigo/MyLibros/tree/main/mylibros

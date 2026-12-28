@@ -24,10 +24,10 @@ import {
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import {
-  searchGoogleBooks,
+  searchBooks,
   type TrackedBook,
   type BookStatus,
-  type GoogleBook,
+  type BookResult,
 } from "@/lib/books";
 import {
   addBook as addBookFn,
@@ -89,7 +89,7 @@ function Index() {
   const setBooks = (list: TrackedBook[]) => qc.setQueryData(["books"], list);
 
   const addMutation = useMutation({
-    mutationFn: (v: { g: GoogleBook; status: BookStatus }) =>
+    mutationFn: (v: { g: BookResult; status: BookStatus }) =>
       addBookFn({
         data: {
           id: v.g.id,
@@ -125,7 +125,7 @@ function Index() {
     onSuccess: setBooks,
   });
 
-  const addBook = (g: GoogleBook, status: BookStatus) =>
+  const addBook = (g: BookResult, status: BookStatus) =>
     addMutation.mutate({ g, status });
   const updateBook = (id: string, patch: Partial<TrackedBook>) =>
     updateMutation.mutate({ id, patch });
@@ -253,10 +253,10 @@ function SearchDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
   existingIds: string[];
-  onAdd: (book: GoogleBook, status: BookStatus) => void;
+  onAdd: (book: BookResult, status: BookStatus) => void;
 }) {
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<GoogleBook[]>([]);
+  const [results, setResults] = useState<BookResult[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -272,20 +272,26 @@ function SearchDialog({
     const q = query.trim();
     if (q.length < 3) {
       setResults([]);
+      setLoading(false);
       return;
     }
     setLoading(true);
     setError(null);
+    let stale = false;
     const t = setTimeout(async () => {
       try {
-        setResults(await searchGoogleBooks(q));
+        const found = await searchBooks(q);
+        if (!stale) setResults(found);
       } catch {
-        setError("No se pudo buscar. Revisa tu conexión.");
+        if (!stale) setError("No se pudo buscar. Revisa tu conexión.");
       } finally {
-        setLoading(false);
+        if (!stale) setLoading(false);
       }
     }, 400);
-    return () => clearTimeout(t);
+    return () => {
+      stale = true;
+      clearTimeout(t);
+    };
   }, [query]);
 
   return (

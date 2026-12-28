@@ -1,7 +1,7 @@
 # My Libros
 
 App de seguimiento de lectura: libros **leyendo**, **pendientes** y **finalizados**,
-con capítulos leídos, búsqueda de portadas (Google Books / Open Library) y estadísticas.
+con capítulos leídos, búsqueda de portadas (Open Library, primero ediciones en español) y estadísticas.
 
 Autoalojada en tu mini PC de Home Assistant, con los datos en **PostgreSQL** y acceso
 con **usuario y contraseña**, para verlos iguales desde cualquier dispositivo, dentro o
